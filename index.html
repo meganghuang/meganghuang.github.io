@@ -20,7 +20,12 @@
       --u: min(100vw / 720, 100vh / 405);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
 
     html, body { height: 100%; }
 
@@ -208,9 +213,9 @@
     .courses {
       position: absolute;
       left: calc(var(--u) * 188);
-      top: calc(var(--u) * 70);
+      top: calc(var(--u) * 66);
       width: calc(var(--u) * 500);
-      height: calc(var(--u) * 312);
+      height: calc(var(--u) * 318);
       overflow-y: auto;
       padding-right: calc(var(--u) * 12);
       scrollbar-width: thin;
@@ -223,62 +228,75 @@
       border-radius: calc(var(--u) * 2);
     }
 
-    .rolekey {
-      font-size: calc(var(--u) * 7.2);
-      line-height: 1.5;
-      color: var(--accent);
-      margin-bottom: calc(var(--u) * 11);
+    .course {
+      border-top: 1px solid #888;
+      padding-top: calc(var(--u) * 10);
+      padding-bottom: calc(var(--u) * 12);
     }
-
-    .course { margin-bottom: calc(var(--u) * 13); }
-    .course:last-child { margin-bottom: calc(var(--u) * 4); }
+    .chead {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: calc(var(--u) * 12);
+    }
     .course h2 {
-      font-size: calc(var(--u) * 10.5);
-      font-weight: 700;
-      line-height: 1.25;
+      font-size: calc(var(--u) * 9.6);
+      font-weight: 400;
+      line-height: 1.3;
       color: #000;
     }
-    .course h2 .bar {
-      color: var(--c-teaching);
-      font-weight: 400;
-      margin: 0 calc(var(--u) * 1.5);
-    }
-    .course .meta {
-      margin-top: calc(var(--u) * 2.5);
-      font-size: calc(var(--u) * 7.4);
-      line-height: 1.5;
-      color: var(--text);
-    }
-    .dotsep { color: var(--c-teaching); }
-    .course .role {
-      display: inline-block;
-      margin-left: calc(var(--u) * 3);
-      padding: calc(var(--u) * 0.8) calc(var(--u) * 4);
-      border-radius: calc(var(--u) * 6);
-      background: var(--c-teaching);
-      color: #6f4512;
-      font-size: calc(var(--u) * 6.6);
-      font-weight: 700;
+    .course h2 strong { font-weight: 700; }
+    .course .term {
+      flex: none;
+      font-size: calc(var(--u) * 9.2);
+      font-style: italic;
+      color: #000;
       white-space: nowrap;
     }
-    .course .desc {
+    .course .meta {
+      margin-top: calc(var(--u) * 2);
+      font-size: calc(var(--u) * 9);
+      line-height: 1.4;
+      color: #999;
+    }
+    .course .roles {
       margin-top: calc(var(--u) * 4);
-      font-size: calc(var(--u) * 7.8);
-      line-height: 1.55;
-      color: var(--text);
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(var(--u) * 4);
+    }
+    .course .role {
+      display: inline-block;
+      padding: calc(var(--u) * 1.6) calc(var(--u) * 6);
+      border-radius: calc(var(--u) * 9);
+      color: #fff;
+      font-size: calc(var(--u) * 7.2);
+      font-weight: 700;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .r-lcc { background: #ffc07b; }
+    .r-la  { background: #57b795; }
+    .r-ti  { background: #57b2b7; }
+    .r-ccd { background: #ec8c52; }
+    .r-ped { background: #6086bb; }
+    .course .desc {
+      margin-top: calc(var(--u) * 9);
+      font-size: calc(var(--u) * 9);
+      line-height: 1.5;
+      color: #000;
     }
     .course .links {
-      margin-top: calc(var(--u) * 4);
-      font-size: calc(var(--u) * 7.4);
-      color: var(--text);
+      margin-top: calc(var(--u) * 8);
+      font-size: calc(var(--u) * 9);
+      color: #e69138;
     }
     .course .links a {
-      color: #a9701c;
+      color: #e69138;
       text-decoration: none;
-      border-bottom: calc(var(--u) * 0.8) solid var(--c-teaching);
-      transition: color 0.15s ease;
+      transition: opacity 0.15s ease;
     }
-    .course .links a:hover { color: #000; }
+    .course .links a:hover { text-decoration: underline; }
 
     /* phones and narrow windows: stack everything */
     @media (max-width: 760px), (max-aspect-ratio: 1/1) {
@@ -304,15 +322,17 @@
         height: auto;
         overflow: visible;
         padding-right: 0;
-        margin-top: 16px;
+        margin-top: 12px;
       }
-      .rolekey { font-size: 15px; margin-bottom: 22px; }
-      .course { margin-bottom: 28px; }
-      .course h2 { font-size: 20px; }
-      .course .meta { font-size: 14px; margin-top: 6px; }
-      .course .role { font-size: 12px; padding: 2px 9px; border-radius: 99px; margin-left: 6px; }
-      .course .desc { font-size: 15px; margin-top: 9px; }
-      .course .links { font-size: 14px; margin-top: 8px; }
+      .chead { display: block; }
+      .course { padding-top: 18px; padding-bottom: 22px; }
+      .course h2 { font-size: 19px; }
+      .course .term { font-size: 15px; display: block; margin-top: 4px; }
+      .course .meta { font-size: 15px; margin-top: 5px; }
+      .course .role { font-size: 12px; padding: 3px 10px; border-radius: 99px; }
+      .course .roles { margin-top: 9px; gap: 6px; }
+      .course .desc { font-size: 15px; margin-top: 14px; }
+      .course .links { font-size: 15px; margin-top: 12px; }
       .title { font-size: 72px; margin-left: -4px; }
       .sub { font-size: 18px; line-height: 1.25; margin-top: 8px; }
       .socials { order: 3; width: 100%; max-width: 340px; height: 40px; gap: 28px; }
@@ -355,88 +375,143 @@
       <section class="panel" id="teaching">
         <h1 class="heading" style="--c: var(--c-teaching)">teaching</h1>
         <div class="courses">
-        <p class="rolekey">roles held through the UCLA Learning Assistant Program are marked on each course.</p>
         <article class="course">
-          <h2>BIOENGR 180 <span class="bar">|</span> System Integration in Biology, Engineering, and Medicine I</h2>
-          <p class="meta">Winter 2027 <span class="dotsep">&middot;</span> Undergraduate Course <span class="dotsep">&middot;</span> UCLA Department of Bioengineering <span class="role">LCC</span></p>
+          <div class="chead">
+            <h2><strong>BIOENGR 180 |</strong> System Integration in Biology, Engineering, and Medicine I</h2>
+            <span class="term">Winter 2027</span>
+          </div>
+          <p class="meta">Undergraduate Course &middot; UCLA Department of Bioengineering</p>
+          <p class="roles"><span class="role r-lcc">LCC</span></p>
           <p class="desc">Exploration of cardiovascular, pulmonary, and renal systems through normal physiology, pathophysiology, and engineering design principles. Focus on homeostatic regulation and the engineering principles of select therapeutic devices.</p>
           <p class="links"><a href="https://catalog.registrar.ucla.edu/course/2026/bioengr180" target="_blank" rel="noopener">Official Course Catalog</a></p>
         </article>
         <article class="course">
-          <h2>COM SCI C122/C222 <span class="bar">|</span> Algorithms in Computational Genomics</h2>
-          <p class="meta">Winter 2027 <span class="dotsep">&middot;</span> Undergraduate Course <span class="dotsep">&middot;</span> UCLA Department of Computer Science <span class="role">LCC</span></p>
+          <div class="chead">
+            <h2><strong>COM SCI C122/C222 |</strong> Algorithms in Computational Genomics</h2>
+            <span class="term">Winter 2027</span>
+          </div>
+          <p class="meta">Undergraduate Course &middot; UCLA Department of Computer Science</p>
+          <p class="roles"><span class="role r-lcc">LCC</span></p>
           <p class="desc">Databases of genomic sequence data are among the largest datasets in all of science. Assembling, indexing, and querying such tremendous datasets is computationally challenging yet critical for many areas of biomedical research. Focus on development of scalable algorithms for analysis of genomic sequence data, with additional focus on formulating biologically relevant problems as computational problems and then solving these problems by developing new algorithms.</p>
           <p class="links"><a href="https://catalog.registrar.ucla.edu/course/2026/comscic122" target="_blank" rel="noopener">Official Course Catalog: C122</a> <span class="dotsep">&middot;</span> <a href="https://catalog.registrar.ucla.edu/course/2026/comscic222" target="_blank" rel="noopener">C222</a></p>
         </article>
         <article class="course">
-          <h2>C&amp;EE 154 <span class="bar">|</span> Chemical Fate and Transport in Aquatic Environments</h2>
-          <p class="meta">Winter 2027 <span class="dotsep">&middot;</span> Undergraduate Course <span class="dotsep">&middot;</span> UCLA Department of Civil and Environmental Engineering <span class="role">LCC</span></p>
+          <div class="chead">
+            <h2><strong>C&amp;EE 154 |</strong> Chemical Fate and Transport in Aquatic Environments</h2>
+            <span class="term">Winter 2027</span>
+          </div>
+          <p class="meta">Undergraduate Course &middot; UCLA Department of Civil and Environmental Engineering</p>
+          <p class="roles"><span class="role r-lcc">LCC</span></p>
           <p class="desc">Fundamental physical, chemical, and biological principles governing movement and fate of chemicals in surface waters and groundwater. Topics include physical transport in various aquatic environments, air-water exchange, acid-base equilibria, oxidation-reduction chemistry, chemical sorption, biodegradation, and bioaccumulation. Practical quantitative problems solved considering both reaction and transport of chemicals in environment.</p>
           <p class="links"><a href="https://catalog.registrar.ucla.edu/course/2026/cee154" target="_blank" rel="noopener">Official Course Catalog</a></p>
         </article>
         <article class="course">
-          <h2>CH ENGR C116/C216 <span class="bar">|</span> Surface and Interface Engineering</h2>
-          <p class="meta">Winter 2027 <span class="dotsep">&middot;</span> Undergraduate Course <span class="dotsep">&middot;</span> UCLA Department of Chemical and Biomolecular Engineering <span class="role">LCC</span></p>
+          <div class="chead">
+            <h2><strong>CH ENGR C116/C216 |</strong> Surface and Interface Engineering</h2>
+            <span class="term">Winter 2027</span>
+          </div>
+          <p class="meta">Undergraduate Course &middot; UCLA Department of Chemical and Biomolecular Engineering</p>
+          <p class="roles"><span class="role r-lcc">LCC</span></p>
           <p class="desc">Introduction to surfaces and interfaces of engineering materials, particularly catalytic surface and thin films for solid-state electronic devices. Topics include classification of crystals and surfaces, analysis of structure and composition of crystals and their surfaces and interfaces. Examination of engineering applications, including catalytic surfaces, interfaces in microelectronics, and solid-state laser.</p>
           <p class="links"><a href="https://catalog.registrar.ucla.edu/course/2026/chengrc116" target="_blank" rel="noopener">Official Course Catalog: C116</a> <span class="dotsep">&middot;</span> <a href="https://catalog.registrar.ucla.edu/course/2026/chengrc216" target="_blank" rel="noopener">C216</a></p>
         </article>
         <article class="course">
-          <h2>MECH&amp;AE 102 <span class="bar">|</span> Dynamics of Particles and Rigid Bodies</h2>
-          <p class="meta">Winter 2027 <span class="dotsep">&middot;</span> Undergraduate Course <span class="dotsep">&middot;</span> UCLA Department of Mechanical and Aerospace Engineering <span class="role">LCC</span></p>
+          <div class="chead">
+            <h2><strong>MECH&amp;AE 102 |</strong> Dynamics of Particles and Rigid Bodies</h2>
+            <span class="term">Winter 2027</span>
+          </div>
+          <p class="meta">Undergraduate Course &middot; UCLA Department of Mechanical and Aerospace Engineering</p>
+          <p class="roles"><span class="role r-lcc">LCC</span></p>
           <p class="desc">Fundamental concepts of Newtonian mechanics. Kinematics and kinetics of particles and rigid bodies in two and three dimensions. Impulse-momentum and work-energy relationships. Applications.</p>
           <p class="links"><a href="https://catalog.registrar.ucla.edu/course/2026/mechae102" target="_blank" rel="noopener">Official Course Catalog</a></p>
         </article>
         <article class="course">
-          <h2>COM SCI C121/221 <span class="bar">|</span> Probabilistic Models in Computational Genomics</h2>
-          <p class="meta">Fall 2026 <span class="dotsep">&middot;</span> Undergraduate Course <span class="dotsep">&middot;</span> UCLA Department of Computer Science <span class="role">LCC</span></p>
+          <div class="chead">
+            <h2><strong>COM SCI C121/221 |</strong> Probabilistic Models in Computational Genomics</h2>
+            <span class="term">Fall 2026</span>
+          </div>
+          <p class="meta">Undergraduate Course &middot; UCLA Department of Computer Science</p>
+          <p class="roles"><span class="role r-lcc">LCC</span></p>
           <p class="desc">Introduction to probabilistic models in the context of genomics, with emphasis on concepts and inventing new computational and statistical techniques to analyze genomic data.</p>
           <p class="links"><a href="https://catalog.registrar.ucla.edu/course/2024/comscic121?siteYear=2024" target="_blank" rel="noopener">Official Course Catalog: 121</a> <span class="dotsep">&middot;</span> <a href="https://catalog.registrar.ucla.edu/course/2026/COMSCIC221" target="_blank" rel="noopener">221</a></p>
         </article>
         <article class="course">
-          <h2>A&amp;O SCI 103 <span class="bar">|</span> Physical Oceanography</h2>
-          <p class="meta">Fall 2026 <span class="dotsep">&middot;</span> Undergraduate Course <span class="dotsep">&middot;</span> UCLA Department of Atmospheric and Oceanic Sciences <span class="role">LCC</span></p>
+          <div class="chead">
+            <h2><strong>A&amp;O SCI 103 |</strong> Physical Oceanography</h2>
+            <span class="term">Fall 2026</span>
+          </div>
+          <p class="meta">Undergraduate Course &middot; UCLA Department of Atmospheric and Oceanic Sciences</p>
+          <p class="roles"><span class="role r-lcc">LCC</span></p>
           <p class="desc">Introductory course for physical sciences, life sciences, or engineering majors interested in environmental issues. Observations of temperature, salinity, density, and currents. Methods. Wind-driven and geostrophic currents. California Current and Gulf Stream. Internal waves. Surface waves and tides. Air/sea interactions. Coastal upwelling. Biological/physical interactions. El niño. Role of ocean in climate and global change. Santa Monica Bay field trip.</p>
           <p class="links"><a href="https://catalog.registrar.ucla.edu/course/2024/aosci103?siteYear=2024" target="_blank" rel="noopener">Official Course Catalog</a></p>
         </article>
         <article class="course">
-          <h2>BIOENGR C288 <span class="bar">|</span> Large-scale Inference in Biomedical Data Science</h2>
-          <p class="meta">Summer – Fall 2026 <span class="dotsep">&middot;</span> Graduate Course <span class="dotsep">&middot;</span> UCLA Department of Bioengineering</p>
+          <div class="chead">
+            <h2><strong>BIOENGR C288 |</strong> Large-scale Inference in Biomedical Data Science</h2>
+            <span class="term">Summer – Fall 2026</span>
+          </div>
+          <p class="meta">Graduate Course &middot; UCLA Department of Bioengineering</p>
+          <p class="roles"><span class="role r-ccd">Content Course Developer</span></p>
           <p class="desc">Overview of the foundations of statistical inference and its practical applications to high-dimensional biomedical data. Topics include a review of fundamental statistical concepts, large-scale inference with high-dimensional data, and statistical modeling of complex systems, with an emphasis on practical applications in statistical genetics, computational biology, and biomedical data science. Designed to train the next generation of leaders in biomedical data science by providing foundations, practical skills, and critical thinking necessary to lead data-intensive research programs in academia and industry.</p>
           <p class="links"><a href="https://catalog.registrar.ucla.edu/course/2025/bioengrc288?siteYear=2025" target="_blank" rel="noopener">Official Course Catalog</a></p>
         </article>
         <article class="course">
-          <h2>Modern Computational Biology: From DNA to Protein Structure and Function</h2>
-          <p class="meta">Summer 2026 <span class="dotsep">&middot;</span> High School Course <span class="dotsep">&middot;</span> California State Summer School for Mathematics and Science (COSMOS)</p>
+          <div class="chead">
+            <h2><strong>Modern Computational Biology:</strong> From DNA to Protein Structure and Function</h2>
+            <span class="term">Summer 2026</span>
+          </div>
+          <p class="meta">High School Course &middot; California State Summer School for Mathematics and Science (COSMOS)</p>
+          <p class="roles"><span class="role r-ti">Teaching Intern</span></p>
           <p class="desc">Introduction to genome analysis. Students “read” DNA sequences, identify genes using automated gene prediction tools, and interpret the functions of the encoded proteins through sequence alignment and comparative analysis. Students will then investigate the evolutionary relationships among proteins by reconstructing phylogenetic trees, and finally, they will use cutting-edge AI-based methods to predict protein structure and protein-protein interactions from sequence.</p>
           <p class="links"><a href="https://cosmos.ucla.edu/cluster-9-modern-computational-biology-from-dna-to-protein-structure-and-function/" target="_blank" rel="noopener">Official Site Description</a></p>
         </article>
         <article class="course">
-          <h2>BIOENGR 175 <span class="bar">|</span> Machine Learning and Data-Driven Modeling in Bioengineering</h2>
-          <p class="meta">Spring 2026 <span class="dotsep">&middot;</span> Undergraduate Course <span class="dotsep">&middot;</span> UCLA Department of Bioengineering <span class="role">LCC + LA</span></p>
+          <div class="chead">
+            <h2><strong>BIOENGR 175 |</strong> Machine Learning and Data-Driven Modeling in Bioengineering</h2>
+            <span class="term">Spring 2026</span>
+          </div>
+          <p class="meta">Undergraduate Course &middot; UCLA Department of Bioengineering</p>
+          <p class="roles"><span class="role r-lcc">LCC</span><span class="role r-la">LA</span></p>
           <p class="desc">Overview of foundational data analysis and machine-learning methods in bioengineering, focusing on how these techniques can be applied to interpret experimental observations. Topics include probabilities, distributions, cross-validation, analysis of variance, reproducible computational workflows, dimensionality reduction, regression, hidden Markov models, and clustering. Students gain theoretical and practical knowledge of data analysis and machine-learning methods relevant to bioengineering. Application of these methods to experimental data from bioengineering studies. Students become sufficiently familiar with these techniques to design studies incorporating such analyses, execute analysis, and work in teams using similar approaches, and ensure correctness of their results.</p>
           <p class="links"><a href="https://catalog.registrar.ucla.edu/course/2026/bioengr175" target="_blank" rel="noopener">Official Course Catalog</a></p>
         </article>
         <article class="course">
-          <h2>BIOENGR 176 <span class="bar">|</span> Principles of Biocompatibility</h2>
-          <p class="meta">Spring 2026 <span class="dotsep">&middot;</span> Undergraduate Course <span class="dotsep">&middot;</span> UCLA Department of Bioengineering <span class="role">LCC</span></p>
+          <div class="chead">
+            <h2><strong>BIOENGR 176 |</strong> Principles of Biocompatibility</h2>
+            <span class="term">Spring 2026</span>
+          </div>
+          <p class="meta">Undergraduate Course &middot; UCLA Department of Bioengineering</p>
+          <p class="roles"><span class="role r-lcc">LCC</span></p>
           <p class="desc">Biocompatibility at systemic, tissue, cellular, and molecular levels. Biomechanical compatibility, stress/strain constitutive equations, cellular and molecular response to mechanical signals, biochemical and cellular compatibility, immune response.</p>
           <p class="links"><a href="https://catalog.registrar.ucla.edu/course/2026/bioengr176" target="_blank" rel="noopener">Official Course Catalog</a></p>
         </article>
         <article class="course">
-          <h2>COM SCI 134 <span class="bar">|</span> Distributed Systems</h2>
-          <p class="meta">Spring 2026 <span class="dotsep">&middot;</span> Undergraduate Course <span class="dotsep">&middot;</span> UCLA Department of Computer Science <span class="role">LCC</span></p>
+          <div class="chead">
+            <h2><strong>COM SCI 134 |</strong> Distributed Systems</h2>
+            <span class="term">Spring 2026</span>
+          </div>
+          <p class="meta">Undergraduate Course &middot; UCLA Department of Computer Science</p>
+          <p class="roles"><span class="role r-lcc">LCC</span></p>
           <p class="desc">Covers fundamental concepts regarding design and implementation of distributed systems. Topics include synchronization (e.g., clock synchronization, logical clocks, vector clocks), failure recovery (e.g., snapshotting, primary-backup), consistency models (e.g., linearizability, eventual, causal), consensus protocols (e.g., Paxos, Raft), distributed transactions, and lock. Students gain hands-on, practical experience through multiple programming assignments that work through steps of creating fault-tolerant, sharded key/value store. Exploration of how these concepts have manifested in several real-world, large-scale distributed systems used by Internet companies like Google, Facebook, and Amazon.</p>
           <p class="links"><a href="https://catalog.registrar.ucla.edu/course/2026/comsci134" target="_blank" rel="noopener">Official Course Catalog</a></p>
         </article>
         <article class="course">
-          <h2>COM SCI 31 <span class="bar">|</span> Introduction to Computer Science I</h2>
-          <p class="meta">Winter 2026 <span class="dotsep">&middot;</span> Undergraduate Course <span class="dotsep">&middot;</span> UCLA Department of Computer Science <span class="role">LCC + Ped + LA</span></p>
+          <div class="chead">
+            <h2><strong>COM SCI 31 |</strong> Introduction to Computer Science I</h2>
+            <span class="term">Winter 2026</span>
+          </div>
+          <p class="meta">Undergraduate Course &middot; UCLA Department of Computer Science</p>
+          <p class="roles"><span class="role r-lcc">LCC</span><span class="role r-ped">Ped</span><span class="role r-la">LA</span></p>
           <p class="desc">Introduction to computer science via theory, applications, and programming. Basic data types, operators and control structures. Input/output. Procedural and data abstraction. Introduction to object-oriented software development. Functions, recursion. Arrays, strings, pointers. Abstract data types, object-oriented programming. Examples and exercises from computer science theory and applications.</p>
           <p class="links"><a href="https://catalog.registrar.ucla.edu/course/2026/comsci31" target="_blank" rel="noopener">Official Course Catalog</a></p>
         </article>
         <article class="course">
-          <h2>COM SCI 31 <span class="bar">|</span> Introduction to Computer Science I</h2>
-          <p class="meta">Fall 2025 <span class="dotsep">&middot;</span> Undergraduate Course <span class="dotsep">&middot;</span> UCLA Department of Computer Science <span class="role">LA</span></p>
+          <div class="chead">
+            <h2><strong>COM SCI 31 |</strong> Introduction to Computer Science I</h2>
+            <span class="term">Fall 2025</span>
+          </div>
+          <p class="meta">Undergraduate Course &middot; UCLA Department of Computer Science</p>
+          <p class="roles"><span class="role r-la">LA</span></p>
           <p class="desc">Introduction to computer science via theory, applications, and programming. Basic data types, operators and control structures. Input/output. Procedural and data abstraction. Introduction to object-oriented software development. Functions, recursion. Arrays, strings, pointers. Abstract data types, object-oriented programming. Examples and exercises from computer science theory and applications.</p>
           <p class="links"><a href="https://catalog.registrar.ucla.edu/course/2026/comsci31" target="_blank" rel="noopener">Official Course Catalog</a></p>
         </article>
