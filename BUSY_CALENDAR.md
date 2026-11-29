@@ -23,6 +23,27 @@ pip install icalendar recurring-ical-events
 python make_busy.py --url "<secret ical url>" --tz America/Los_Angeles -o busy.json
 ```
 
+### Several calendars at once
+
+Each calendar has its own secret address, so fetch one per calendar and repeat
+the flag. Busy blocks from all of them are pooled and merged:
+
+```
+python make_busy.py \
+  --url "<teaching calendar ical url>" \
+  --url "<personal calendar ical url>" \
+  --tz America/Los_Angeles -o busy.json
+```
+
+`--url` and `--file` can be mixed freely, so a calendar whose secret address is
+disabled can be exported by hand and passed with `--file` alongside the rest.
+
+Merging across calendars is a privacy gain, not just convenience: once blocks
+from different calendars are pooled and overlapping ones fused, a visitor cannot
+tell which calendar a block came from, or whether one block is two meetings.
+The run prints a per-calendar occurrence count so you can confirm each source
+was actually read - a typo'd URL that returns an empty feed shows up as `0`.
+
 Commit the regenerated `busy.json`. Only timestamps are ever written to it -
 titles, locations, descriptions, guests and organizers are dropped by the script
 and never reach the file. Overlapping and back-to-back events are merged, so the
