@@ -9,9 +9,13 @@ Get the feed URL from Google Calendar: Settings -> your calendar -> Integrate
 calendar -> "Secret address in iCal format". Treat it like a password and keep
 it out of the published page; this script should be the only thing that sees it.
 
+Any number of calendars can be combined: repeat --url / --file and the busy
+blocks are pooled and merged, which further obscures what any single block is.
+
 Usage:
-    python make_busy.py --url "https://calendar.google.com/calendar/ical/.../basic.ics" -o busy.json
-    python make_busy.py --file exported.ics -o busy.json
+    python make_busy.py --url "https://.../basic.ics" -o busy.json
+    python make_busy.py --url "https://.../teaching.ics" --url "https://.../personal.ics"
+    python make_busy.py --file exported.ics --file lab.ics -o busy.json
 """
 import argparse
 import json
@@ -57,9 +61,10 @@ def merge(blocks):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Build a busy-only JSON feed from an iCal calendar.")
-    src = p.add_mutually_exclusive_group(required=True)
-    src.add_argument("--url", help="secret iCal URL of the calendar")
-    src.add_argument("--file", help="path to a local .ics file")
+    p.add_argument("--url", action="append", default=[], metavar="URL",
+                   help="secret iCal URL; repeat for several calendars")
+    p.add_argument("--file", action="append", default=[], metavar="PATH",
+                   help="path to a local .ics file; repeat for several calendars")
     p.add_argument("-o", "--out", default="busy.json", help="output file (default busy.json)")
     p.add_argument("--weeks", type=int, default=8, help="weeks ahead to publish (default 8)")
     p.add_argument("--back", type=int, default=1, help="weeks back to keep (default 1)")
@@ -72,15 +77,21 @@ def main(argv=None):
     p.add_argument("--include-declined", action="store_true",
                    help="also publish events you have declined (default: skip them)")
     a = p.parse_args(argv)
+    if not a.url and not a.file:
+        p.error("give at least one --url or --file")
 
     tz = ZoneInfo(a.tz)
-    cal = icalendar.Calendar.from_ical(load_ics(a.url, a.file))
-
     now = datetime.now(tz)
     window_start = now - timedelta(weeks=a.back)
     window_end = now + timedelta(weeks=a.weeks)
 
-    events = recurring_ical_events.of(cal).between(window_start, window_end)
+    sources = [("url", u) for u in a.url] + [("path", f) for f in a.file]
+    events, per_source = [], []
+    for kind, ref in sources:
+        cal = icalendar.Calendar.from_ical(load_ics(**{kind: ref}))
+        found = recurring_ical_events.of(cal).between(window_start, window_end)
+        events.extend(found)
+        per_source.append(len(found))
 
     blocks, skipped = [], 0
     for ev in events:
@@ -126,8 +137,8 @@ def main(argv=None):
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=1)
 
-    print(f"{len(events)} occurrences read, {skipped} skipped, "
-          f"{len(merged)} busy blocks written to {a.out}")
+    print(f"{len(sources)} calendar(s) {per_source}: {len(events)} occurrences read, "
+          f"{skipped} skipped, {len(merged)} busy blocks written to {a.out}")
     return 0
 
 
