@@ -344,6 +344,46 @@
       .tabs a { font-size: 17px; padding-left: 16px; }
       .tabs .dot { width: 12px; height: 12px; border-width: 3px; margin-right: 12px; }
     }
+
+    /* intro: busy-only availability calendar (data: busy.json, times only) */
+    .bz { position: absolute; left: calc(var(--u) * 189); top: calc(var(--u) * 172);
+          width: calc(var(--u) * 500); color: var(--text);
+          --bz-cols: 5; --bz-rows: 9; --bz-busy: var(--c-intro); }
+    .bz-bar { display: flex; align-items: baseline; gap: calc(var(--u) * 5);
+              margin-bottom: calc(var(--u) * 4); }
+    .bz-bar h2 { flex: 1 1 auto; margin: 0; font-size: calc(var(--u) * 10.5);
+                 font-weight: 400; line-height: 1.2; color: var(--accent); }
+    .bz-bar button { font-family: inherit; font-size: calc(var(--u) * 8);
+                     line-height: 1.3; color: var(--text); background: #fff;
+                     border: 1px solid #d8d8d8; border-radius: calc(var(--u) * 2);
+                     padding: calc(var(--u) * 1.5) calc(var(--u) * 5); cursor: pointer; }
+    .bz-bar button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+    .bz-bar button:disabled { opacity: .45; cursor: default; }
+    .bz-grid { display: grid;
+               grid-template-columns: calc(var(--u) * 21) repeat(var(--bz-cols), 1fr);
+               background: #fff; border-radius: calc(var(--u) * 3); overflow: hidden; }
+    .bz-head { border-bottom: 1px solid #e4e4e4; border-left: 1px solid #ededed;
+               padding: calc(var(--u) * 3) 0; text-align: center;
+               font-size: calc(var(--u) * 7.5); color: #8c8c8c; }
+    .bz-head.corner { border-left: 0; }
+    .bz-head b { display: block; font-size: calc(var(--u) * 10); font-weight: 700; color: var(--text); }
+    .bz-head.today b { color: var(--c-intro); }
+    .bz-times { position: relative; height: calc(var(--u) * 126); }
+    .bz-time { position: absolute; right: calc(var(--u) * 3); transform: translateY(-50%);
+               font-size: calc(var(--u) * 6.5); color: #a6a6a6; white-space: nowrap; }
+    .bz-col { position: relative; height: calc(var(--u) * 126); border-left: 1px solid #ededed;
+              background: repeating-linear-gradient(to bottom, transparent 0,
+                transparent calc(100% / var(--bz-rows) - 1px),
+                #f0f0f0 calc(100% / var(--bz-rows) - 1px), #f0f0f0 calc(100% / var(--bz-rows))); }
+    .bz-block { position: absolute; left: calc(var(--u) * 1.5); right: calc(var(--u) * 1.5);
+                background: var(--bz-busy); border-radius: calc(var(--u) * 1.5);
+                color: #fff; font-size: calc(var(--u) * 6.5); line-height: 1.5;
+                text-align: center; overflow: hidden; }
+    .bz-foot { margin: calc(var(--u) * 4) 0 0; font-size: calc(var(--u) * 7);
+               line-height: 1.4; color: #9a9a9a; }
+    .bz-key { display: inline-block; width: calc(var(--u) * 6); height: calc(var(--u) * 6);
+              background: var(--bz-busy); border-radius: calc(var(--u) * 1.5);
+              margin-right: calc(var(--u) * 3); vertical-align: calc(var(--u) * -0.5); }
   </style>
 </head>
 <body>
@@ -361,6 +401,12 @@
           please stay however long you’d like!<br>
           [this page is still a work in progress]
         </p>
+        <div class="bz" id="busyCal" aria-label="When I am busy"
+             data-src="busy.json"
+             data-day-start="9"
+             data-day-end="18"
+             data-days="5"
+             data-label="busy"></div>
       </section>
       <section class="panel" id="cv">
         <h1 class="heading" style="--c: var(--c-cv)">CV</h1>
@@ -584,6 +630,124 @@
     select(location.hash.slice(1));
     highlight.offsetHeight;
     highlight.style.transition = '';
+  </script>
+  <script>
+    // busy-only availability calendar: renders busy.json (start/end times only).
+    // Read-only by construction - no write path to any calendar.
+    // The grid is drawn in the CALENDAR OWNER'S timezone (busy.json "timezone"),
+    // not the visitor's, so the working-hours window always means her hours.
+    (function () {
+      var root = document.getElementById('busyCal');
+      if (!root) return;
+      var H0 = +root.dataset.dayStart, H1 = +root.dataset.dayEnd;
+      var NDAYS = +root.dataset.days, LABEL = root.dataset.label;
+      var SPAN = H1 - H0, offset = 0, data = null, failed = false;
+
+      root.style.setProperty('--bz-cols', NDAYS);
+      root.style.setProperty('--bz-rows', SPAN);
+
+      function zone() {
+        return (data && data.timezone) || Intl.DateTimeFormat().resolvedOptions().timeZone;
+      }
+
+      // wall-clock fields of an instant, in tz
+      function partsIn(instant, tz) {
+        var f = new Intl.DateTimeFormat('en-US', {
+          timeZone: tz, hour12: false, year: 'numeric', month: '2-digit',
+          day: '2-digit', hour: '2-digit', minute: '2-digit'
+        }).formatToParts(instant).reduce(function (a, p) { a[p.type] = p.value; return a; }, {});
+        return { y: +f.year, m: +f.month, d: +f.day, h: +f.hour % 24, mi: +f.minute };
+      }
+
+      // the instant at which tz's wall clock reads y-m-d h:00
+      function instantOf(y, m, d, h, tz) {
+        var guess = Date.UTC(y, m - 1, d, h, 0);
+        for (var i = 0; i < 2; i++) {          // twice: settles DST boundaries
+          var p = partsIn(new Date(guess), tz);
+          var seen = Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi);
+          guess -= (seen - Date.UTC(y, m - 1, d, h, 0));
+        }
+        return new Date(guess);
+      }
+
+      function render() {
+        var tz = zone();
+        var tp = partsIn(new Date(), tz);                       // today, in her zone
+        var anchor = new Date(Date.UTC(tp.y, tp.m - 1, tp.d));  // date-only arithmetic
+        anchor.setUTCDate(anchor.getUTCDate() - ((anchor.getUTCDay() + 6) % 7) + offset * 7);
+
+        var days = [], i;
+        for (i = 0; i < NDAYS; i++) {
+          var c = new Date(anchor); c.setUTCDate(c.getUTCDate() + i);
+          days.push({
+            y: c.getUTCFullYear(), m: c.getUTCMonth() + 1, d: c.getUTCDate(),
+            isToday: c.getUTCFullYear() === tp.y && c.getUTCMonth() + 1 === tp.m && c.getUTCDate() === tp.d
+          });
+        }
+
+        var fmtDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
+        var fmtMon = new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', timeZone: 'UTC' });
+        function noon(day) { return new Date(Date.UTC(day.y, day.m - 1, day.d, 12)); }
+        function hourLabel(h) { return (h % 12 || 12) + (h < 12 ? 'am' : 'pm'); }
+
+        var h = '<div class="bz-bar"><h2>' + fmtMon.format(noon(days[0])) + ' \u2013 '
+              + fmtMon.format(noon(days[NDAYS - 1])) + '</h2>'
+              + '<button type="button" data-go="-1">\u2039 prev</button>'
+              + '<button type="button" data-go="0"' + (offset === 0 ? ' disabled' : '')
+              + '>this week</button>'
+              + '<button type="button" data-go="1">next \u203a</button></div>';
+
+        h += '<div class="bz-grid"><div class="bz-head corner"></div>';
+        days.forEach(function (day) {
+          h += '<div class="bz-head' + (day.isToday ? ' today' : '') + '">'
+             + fmtDay.format(noon(day)).toLowerCase() + '<b>' + day.d + '</b></div>';
+        });
+
+        h += '<div class="bz-times">';
+        for (i = H0; i <= H1; i++)
+          h += '<div class="bz-time" style="top:' + ((i - H0) / SPAN * 100) + '%">'
+             + hourLabel(i) + '</div>';
+        h += '</div>';
+
+        days.forEach(function (day) {
+          h += '<div class="bz-col">';
+          var lo = instantOf(day.y, day.m, day.d, H0, tz);
+          var hi = instantOf(day.y, day.m, day.d, H1, tz);
+          (data ? data.busy : []).forEach(function (b) {
+            var s = new Date(b.start), e = new Date(b.end);
+            var a = s > lo ? s : lo, z = e < hi ? e : hi;   // clip to this day's window
+            if (z <= a) return;
+            h += '<div class="bz-block" style="top:' + ((a - lo) / (hi - lo) * 100)
+               + '%;height:' + ((z - a) / (hi - lo) * 100) + '%">' + LABEL + '</div>';
+          });
+          h += '</div>';
+        });
+        h += '</div>';
+
+        h += '<p class="bz-foot"><span class="bz-key"></span>';
+        if (failed) h += 'availability could not be loaded right now.';
+        else if (!data) h += 'loading availability\u2026';
+        else if (!data.busy.length) h += 'nothing published for these weeks.';
+        else h += 'busy \u2014 event details are not shown. times shown in '
+                + tz.split('/').pop().replace(/_/g, ' ') + '.';
+        h += '</p>';
+
+        root.innerHTML = h;
+        root.querySelectorAll('button[data-go]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var g = +btn.dataset.go;
+            offset = g === 0 ? 0 : offset + g;
+            render();
+          });
+        });
+      }
+
+      render();
+      fetch(root.dataset.src, { cache: 'no-cache' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (j) { data = j; render(); })
+        .catch(function () { failed = true; render(); });
+    })();
   </script>
 </body>
 </html>
