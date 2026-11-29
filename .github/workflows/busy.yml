@@ -1,0 +1,54 @@
+name: refresh busy.json
+
+# Rebuilds the published availability file from the secret iCal feeds.
+# Only start/end timestamps are ever committed - make_busy.py drops all event
+# text, and its error messages never echo a feed URL into this log.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: busy-refresh
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install icalendar recurring-ical-events
+
+      - name: build busy.json
+        env:
+          ICAL_URLS: ${{ secrets.ICAL_URLS }}
+        run: |
+          if [ -z "${ICAL_URLS}" ]; then
+            echo "The ICAL_URLS secret is empty. Add it under"
+            echo "Settings -> Secrets and variables -> Actions, one iCal URL per line."
+            exit 1
+          fi
+          args=()
+          while IFS= read -r line; do
+            url="$(printf '%s' "$line" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            [ -n "$url" ] && args+=(--url "$url")
+          done <<< "${ICAL_URLS}"
+          echo "building from ${#args[@]} calendar(s)"
+          python make_busy.py "${args[@]}" --tz America/Los_Angeles --weeks 8 -o busy.json
+
+      - name: commit if changed
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add busy.json
+          git diff --staged --quiet || git commit -m "refresh busy.json"
+          git push
