@@ -55,39 +55,36 @@ to working hours), `--min-minutes 15` (drop very short blocks), `--include-free`
 
 ## Keeping it current automatically
 
-`busy.json` is a snapshot and goes stale. To refresh it on a schedule, store the
-feed URL as a repository secret named `ICAL_URL` (Settings -> Secrets and
-variables -> Actions) and add `.github/workflows/busy.yml`:
+`.github/workflows/busy.yml` rebuilds `busy.json` every 30 minutes and commits it
+when it changed. Nothing needs to be installed locally - it runs on GitHub's
+machines. It needs exactly one thing from you:
 
-```yaml
-name: refresh busy.json
-on:
-  schedule:
-    - cron: "*/30 * * * *"
-  workflow_dispatch:
-permissions:
-  contents: write
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install icalendar recurring-ical-events
-      - run: python make_busy.py --url "$ICAL_URL" --tz America/Los_Angeles -o busy.json
-        env:
-          ICAL_URL: ${{ secrets.ICAL_URL }}
-      - run: |
-          git config user.name  "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add busy.json
-          git diff --staged --quiet || git commit -m "refresh busy.json"
-          git push
+**Settings -> Secrets and variables -> Actions -> New repository secret**
+
+- Name: `ICAL_URLS`
+- Value: one secret iCal URL per line, one line per calendar:
+
+```
+https://calendar.google.com/calendar/ical/.../private-.../basic.ics
+https://calendar.google.com/calendar/ical/.../private-.../basic.ics
 ```
 
-The secret stays in the repository secret; only timestamps get committed.
+A single calendar is just a single line. Repository secrets are write-only once
+saved - GitHub will not show the value again, and it is masked in workflow logs.
+
+Then run it once by hand: **Actions -> refresh busy.json -> Run workflow**. The
+log prints how many calendars it read and how many busy blocks it wrote, never a
+URL. `make_busy.py` deliberately catches feed errors and reports only
+`--url #2 could not be read: HTTPError`, because the full exception text would
+contain the secret address and these logs are public.
+
+Two things to know about scheduled Actions: GitHub runs `*/30` on a best-effort
+basis and often later than requested under load, and it disables scheduled
+workflows on public repositories after 60 days with no commits. A single
+`workflow_dispatch` run or any push re-arms it.
+
+If the secret is missing or empty the run fails with a message saying so, rather
+than quietly publishing an empty calendar.
 
 ## Adjusting the widget
 
