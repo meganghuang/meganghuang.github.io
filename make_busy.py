@@ -87,9 +87,18 @@ def main(argv=None):
 
     sources = [("url", u) for u in a.url] + [("path", f) for f in a.file]
     events, per_source = [], []
-    for kind, ref in sources:
-        cal = icalendar.Calendar.from_ical(load_ics(**{kind: ref}))
-        found = recurring_ical_events.of(cal).between(window_start, window_end)
+    for n, (kind, ref) in enumerate(sources, 1):
+        # Never let the exception text escape: for a --url source it contains the
+        # secret address, and this may be running in a public CI log.
+        try:
+            raw = load_ics(**{kind: ref})
+            cal = icalendar.Calendar.from_ical(raw)
+            found = recurring_ical_events.of(cal).between(window_start, window_end)
+        except Exception as exc:
+            where = ref if kind == "path" else f"--url #{a.url.index(ref) + 1}"
+            raise SystemExit(
+                f"calendar {n} ({where}) could not be read: {type(exc).__name__}"
+            ) from None
         events.extend(found)
         per_source.append(len(found))
 
