@@ -421,7 +421,16 @@
                 color: #fff; font-size: calc(var(--u) * 6.5); line-height: 1.5;
                 text-align: center; overflow: hidden; }
     .bz-foot { margin: calc(var(--u) * 4) 0 0; font-size: calc(var(--u) * 7);
-               line-height: 1.4; color: #9a9a9a; }
+               line-height: 1.4; color: #9a9a9a;
+               display: flex; align-items: center; gap: calc(var(--u) * 5); }
+    .bz-toggle { display: inline-block; border: 0; cursor: pointer; flex: none;
+                 font-family: inherit; font-size: calc(var(--u) * 7.2); font-weight: 700;
+                 line-height: 1.3; color: #fff; background: var(--bz-busy);
+                 padding: calc(var(--u) * 1.6) calc(var(--u) * 6);
+                 border-radius: calc(var(--u) * 9);
+                 transition: background 0.15s ease, color 0.15s ease; }
+    .bz-toggle.off { background: #e2e2e2; color: #a8a8a8; }
+    .bz-note { flex: 1 1 auto; }
     .bz-key { display: inline-block; width: calc(var(--u) * 6); height: calc(var(--u) * 6);
               background: var(--bz-busy); border-radius: calc(var(--u) * 1.5);
               margin-right: calc(var(--u) * 3); vertical-align: calc(var(--u) * -0.5); }
@@ -446,7 +455,7 @@
              data-src="busy.json"
              data-day-start="9"
              data-day-end="18"
-             data-days="5"
+             data-weekends="false"
              data-label="busy"></div>
       </section>
       <section class="panel" id="cv">
@@ -689,10 +698,11 @@
       var root = document.getElementById('busyCal');
       if (!root) return;
       var H0 = +root.dataset.dayStart, H1 = +root.dataset.dayEnd;
-      var NDAYS = +root.dataset.days, LABEL = root.dataset.label;
+      var LABEL = root.dataset.label;
       var SPAN = H1 - H0, offset = 0, data = null, failed = false;
+      var weekends = root.dataset.weekends === 'true';   // toggled by the button below
+      var NDAYS;
 
-      root.style.setProperty('--bz-cols', NDAYS);
       root.style.setProperty('--bz-rows', SPAN);
 
       function zone() {
@@ -720,6 +730,8 @@
       }
 
       function render() {
+        NDAYS = weekends ? 7 : 5;
+        root.style.setProperty('--bz-cols', NDAYS);
         var tz = zone();
         var tp = partsIn(new Date(), tz);                       // today, in her zone
         var anchor = new Date(Date.UTC(tp.y, tp.m - 1, tp.d));  // date-only arithmetic
@@ -773,13 +785,16 @@
         });
         h += '</div>';
 
-        h += '<p class="bz-foot"><span class="bz-key"></span>';
+        h += '<div class="bz-foot">'
+           + '<button type="button" class="bz-toggle' + (weekends ? '' : ' off')
+           + '" data-weekends aria-pressed="' + weekends + '">weekends</button>'
+           + '<span class="bz-key"></span><span class="bz-note">';
         if (failed) h += 'availability could not be loaded right now.';
         else if (!data) h += 'loading availability\u2026';
         else if (!data.busy.length) h += 'nothing published for these weeks.';
         else h += 'busy \u2014 event details are not shown. times shown in '
                 + tz.split('/').pop().replace(/_/g, ' ') + '.';
-        h += '</p>';
+        h += '</span></div>';
 
         root.innerHTML = h;
         root.querySelectorAll('button[data-go]').forEach(function (btn) {
@@ -788,6 +803,11 @@
             offset = g === 0 ? 0 : offset + g;
             render();
           });
+        });
+        var wk = root.querySelector('button[data-weekends]');
+        if (wk) wk.addEventListener('click', function () {
+          weekends = !weekends;
+          render();
         });
       }
 
