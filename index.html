@@ -17,13 +17,12 @@
       --c-teaching: #ffbc6d;
       --c-hobby: #e06666;
       /* 1 unit = 1pt on the 720x405 design slide, scaled to fit the window.
-         --fit fits the slide to the window; --zoom is the reader's own zoom
-         factor, driven by Ctrl +/- (Ctrl+0 returns to fit). The viewport
-         units in --fit make the slide immune to the browser's native zoom,
-         so the page supplies its own. */
-      --fit: min(100vw / 720, 100vh / 405);
-      --zoom: 1;
-      --u: calc(var(--fit) * var(--zoom));
+         These viewport units are immune to browser zoom by construction, so
+         the slide layout is used only while the window is comfortably bigger
+         than the design (see the breakpoint below). Zooming in shrinks the
+         viewport in CSS pixels, crosses that breakpoint, and hands over to
+         the flowing layout, where type grows and lines re-wrap. */
+      --u: min(100vw / 720, 100vh / 405);
     }
 
     *, *::before, *::after {
@@ -43,15 +42,9 @@
       display: flex;
       overflow: hidden;
     }
-    /* once zoomed past the fitting scale the slide is larger than the
-       window, so the page scrolls instead of clipping */
-    body[data-zoomed="1"] { overflow: auto; }
-
     .stage {
       position: relative;
       flex: none;
-      /* auto margins centre the stage and, unlike justify-content, keep the
-         overflowing top/left edge reachable when zoomed in */
       margin: auto;
       width: calc(var(--u) * 720);
       height: calc(var(--u) * 405);
@@ -347,25 +340,31 @@
     }
     .course .links a:hover { text-decoration: underline; }
 
-    /* phones and narrow windows: stack everything */
-    @media (max-width: 760px), (max-aspect-ratio: 1/1) {
-      :root { --u: calc(2px * var(--zoom)); }
+    /* Flowing layout: phones, narrow or short windows, and - because browser
+       zoom shrinks the viewport in CSS pixels - every zoom level past the
+       first. Sizes here are in px, so Ctrl +/- enlarges the type and the
+       column re-wraps, the way an ordinary page behaves. */
+    @media (max-width: 1279px), (max-height: 719px), (max-aspect-ratio: 1/1) {
+      :root { --u: 2px; }
+      html, body { height: auto; min-height: 100%; }
       body { display: block; overflow: auto; }
       .stage {
         position: static;
-        margin: 0;
+        margin: 0 auto;
         width: auto;
+        max-width: 720px;
         height: auto;
-        padding: 32px 16px 48px;
+        padding: 40px 20px 64px;
         display: flex;
         flex-direction: column;
         gap: 24px;
       }
+      main { width: 100%; }
       .avatar, .title, .heading, .sub, .embed, .courses, .rolekey, .socials, .tabs { position: relative; left: auto; top: auto; }
       .rolekey { width: 100%; gap: 6px; }
       .rolekey .keyhead { font-size: 13px; width: 100%; }
       .rolekey button { font-size: 12px; padding: 3px 10px; border-radius: 99px; }
-      .avatar { --u: calc(1.24px * var(--zoom)); }
+      .avatar { --u: 1.24px; }
       .heading { font-size: 40px; }
       .heading + .sub { top: auto; }
       .embed { width: 100%; height: 75vh; margin-top: 16px; border-radius: 6px; }
@@ -445,6 +444,14 @@
     .bz-key { display: inline-block; width: calc(var(--u) * 6); height: calc(var(--u) * 6);
               background: var(--bz-busy); border-radius: calc(var(--u) * 1.5);
               margin-right: calc(var(--u) * 3); vertical-align: calc(var(--u) * -0.5); }
+
+    /* busy grid in the flowing layout: it joins the column instead of sitting
+       at its slide coordinates. Placed after the .bz rules above so it wins
+       the cascade - a media query adds no specificity of its own. */
+    @media (max-width: 1279px), (max-height: 719px), (max-aspect-ratio: 1/1) {
+      .bz { position: relative; left: auto; top: auto; width: 100%;
+            margin-top: 20px; --u: 2.2px; }
+    }
   </style>
 </head>
 <body>
@@ -859,74 +866,6 @@
       });
 
       apply();
-    })();
-  </script>
-  <script>
-    /* page zoom: Ctrl +/- (and Ctrl+wheel) scale the whole slide, Ctrl+0
-       returns it to the window-fitting scale. The layout is sized in
-       viewport units so the browser's native zoom has no effect on it;
-       this handler takes those shortcuts over and drives --zoom instead. */
-    (function () {
-      var STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
-      var KEY = 'page-zoom';
-      var zoom = 1;
-
-      try {
-        var saved = parseFloat(localStorage.getItem(KEY));
-        if (saved && saved >= STEPS[0] && saved <= STEPS[STEPS.length - 1]) zoom = saved;
-      } catch (e) { /* storage blocked: stay at 1 */ }
-
-      function apply(next) {
-        next = Math.min(STEPS[STEPS.length - 1], Math.max(STEPS[0], next));
-        if (next === zoom) return;
-        var sc = document.body;
-        var ratio = next / zoom;
-        // keep whatever is in the middle of the window in the middle of it
-        var midX = sc.scrollLeft + sc.clientWidth / 2;
-        var midY = sc.scrollTop + sc.clientHeight / 2;
-        zoom = next;
-        write();
-        sc.scrollLeft = midX * ratio - sc.clientWidth / 2;
-        sc.scrollTop = midY * ratio - sc.clientHeight / 2;
-      }
-
-      function write() {
-        document.documentElement.style.setProperty('--zoom', String(zoom));
-        document.body.dataset.zoomed = zoom > 1 ? '1' : '0';
-        try { localStorage.setItem(KEY, String(zoom)); } catch (e) {}
-      }
-
-      function step(dir) {
-        var i = 0, best = Infinity;
-        for (var k = 0; k < STEPS.length; k++) {
-          var d = Math.abs(STEPS[k] - zoom);
-          if (d < best) { best = d; i = k; }
-        }
-        // if we sit between two stops, move to the one on the asked-for side
-        if (dir > 0 && STEPS[i] <= zoom) i++;
-        else if (dir < 0 && STEPS[i] >= zoom) i--;
-        apply(STEPS[Math.min(STEPS.length - 1, Math.max(0, i))]);
-      }
-
-      window.addEventListener('keydown', function (e) {
-        if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-        var k = e.key, c = e.code;
-        if (k === '+' || k === '=' || c === 'Equal' || c === 'NumpadAdd') {
-          e.preventDefault(); step(1);
-        } else if (k === '-' || k === '_' || c === 'Minus' || c === 'NumpadSubtract') {
-          e.preventDefault(); step(-1);
-        } else if (k === '0' || c === 'Digit0' || c === 'Numpad0') {
-          e.preventDefault(); apply(1);
-        }
-      });
-
-      window.addEventListener('wheel', function (e) {
-        if (!(e.ctrlKey || e.metaKey)) return;
-        e.preventDefault();
-        step(e.deltaY < 0 ? 1 : -1);
-      }, { passive: false });
-
-      write();
     })();
   </script>
 </body>
